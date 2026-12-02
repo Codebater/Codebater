@@ -1,0 +1,58 @@
+name: Lantern Deep
+
+# Every move is an issue titled "lantern|<dir>". This takes all open move issues,
+# oldest first, commits the new cave, and only then answers and closes them.
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+  schedule:
+    - cron: "41 * * * *" # hourly sweep for any move a busy minute left behind
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  move:
+    # Job-level, so unrelated issues are skipped before they can bump a queued move run.
+    if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'lantern|')
+    concurrency:
+      group: lantern-deep
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Take the steps
+        id: play
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node game/play.mjs
+
+      - name: Commit the new cave
+        if: steps.play.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A game README.md
+          git commit -F "$RUNNER_TEMP/lantern-commit.txt"
+          for attempt in 1 2 3 4; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          exit 1
+
+      - name: Answer and close the move issues
+        if: steps.play.outputs.pending == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node game/play.mjs --close
