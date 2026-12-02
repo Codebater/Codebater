@@ -1,5 +1,6 @@
-// Builds the five keycap buttons under the board (game/keys/*.svg).
-// They never change, so this runs by hand: `node game/keys.mjs`.
+// Builds the keycap buttons (docs/keys/*.svg): five moves for the game page and the
+// wide PLAY key the profile README links to the page with.
+// They never change, so this runs by hand: `node docs/build-keys.mjs`.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -55,4 +56,28 @@ for (const [i, name] of order.entries()) {
       : (fill) => `<path fill="${fill}" transform="rotate(${ROT[name]} 36 31)" d="${arrowPath(36 - 14, 31 - 14, 4)}"/>`;
   fs.writeFileSync(path.join(OUT, `${name}.svg`), keycap(glyph, delay));
 }
-console.log(`wrote ${order.length} keys to ${OUT}`);
+
+// The README's PLAY key: same cap, wide, with a play triangle and the label.
+function playKey() {
+  const label = 'PLAY IN YOUR BROWSER';
+  const s = 2;
+  const w = 44 + 22 + textWidth(label, s) + 30;
+  const tri = 'M30 22l14 9l-14 9z';
+  const text = (fill) => `<path fill="${fill}" d="${textPath(label, 66, 24, s)}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 72" width="${w}" height="72" shape-rendering="crispEdges">
+<defs>
+<linearGradient id="cap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f2640"/><stop offset="1" stop-color="#1a1524"/></linearGradient>
+<linearGradient id="side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2f4f"/><stop offset="1" stop-color="#140f1b"/></linearGradient>
+<filter id="g" x="-.2" y="-.5" width="1.4" height="2"><feGaussianBlur stdDeviation="2.6"/></filter>
+</defs>
+<rect x="3" y="7" width="${w - 6}" height="62" rx="13" fill="#07060a"/>
+<rect x="4" y="4" width="${w - 8}" height="61" rx="12" fill="url(#side)"/>
+<rect x="8" y="6" width="${w - 16}" height="50" rx="9" fill="url(#cap)"/>
+<rect x="14" y="7" width="${w - 28}" height="1.5" rx=".75" fill="#ffffff" opacity=".12"/>
+<g filter="url(#g)" opacity=".5"><animate attributeName="opacity" values=".3;.85;.3" dur="2.4s" repeatCount="indefinite"/><path fill="#ffb43d" d="${tri}" shape-rendering="geometricPrecision"/>${text('#ffb43d')}</g>
+<path fill="#ffd27a" d="${tri}" shape-rendering="geometricPrecision"/>${text('#ffd27a')}
+</svg>
+`;
+}
+fs.writeFileSync(path.join(OUT, 'play.svg'), playKey());
+console.log(`wrote ${order.length + 1} keys to ${OUT}`);

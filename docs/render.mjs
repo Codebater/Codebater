@@ -1,6 +1,6 @@
 // Lantern Deep: draws the current state as one animated SVG.
-// Runs inside a README <img>, so: no scripts, no external fetches, no web fonts.
-// Animation is SMIL only (flicker, bob, drift), which GitHub renders.
+// The page inlines it after every step, and the README shows a still of it in an <img>,
+// so: no scripts, no external fetches, no web fonts, and SMIL-only animation.
 
 import { W, H, MAX_HP, MAX_OIL, MONSTERS, hash, isWall, key, lightRadius, visibleSet } from './engine.mjs';
 import { textPath, textWidth, fit } from './font.mjs';
@@ -385,39 +385,20 @@ function hud(state) {
   return s;
 }
 
-function footer(state, avatar) {
+function footer(state, idle) {
   const y0 = TOP + BH;
   let s = `<rect x="0" y="${y0}" width="${BW}" height="${FOOT}" fill="url(#hudbg)"/>
 <rect x="0" y="${y0}" width="${BW}" height="1" fill="#ffc861" opacity=".18"/>`;
-  const last = state.last;
   const right1 = `RUN ${state.run}`;
   const right2 = `TURN ${state.turn}`;
   s += txt(right1, BW - 18 - textWidth(right1, 2), y0 + 14, 2, '#8f82ad');
   s += txt(right2, BW - 18 - textWidth(right2, 2), y0 + 34, 2, '#5f5677');
 
-  if (!last) {
-    s += txt('NO STEPS YET. PRESS AN ARROW BELOW TO TAKE THE FIRST ONE.', 22, y0 + 23, 2, '#d9d0e8');
-    return s;
-  }
-  const ax = 34;
-  const ay = y0 + 30;
-  if (avatar) {
-    s += `<clipPath id="av"><circle cx="${ax}" cy="${ay}" r="15"/></clipPath>
-<image href="${avatar}" x="${ax - 15}" y="${ay - 15}" width="30" height="30" clip-path="url(#av)"/>`;
-  } else {
-    s += `<circle cx="${ax}" cy="${ay}" r="15" fill="#2a2235"/>${txt(last.login[0] || '?', ax - 4.5, ay - 7, 2, '#ffc861')}`;
-  }
-  s += `<circle cx="${ax}" cy="${ay}" r="15.5" fill="none" stroke="#ffc861" stroke-opacity=".5"/>`;
-  const who = `@${last.login}`;
-  const lines = wrap(`${who} ${last.text}`, 52, 2);
+  const text = state.last ? state.last.text : idle;
+  const lines = wrap(text, 56, 2);
   lines.forEach((line, i) => {
     const y = y0 + (lines.length === 1 ? 23 : 13 + i * 21);
-    if (i === 0 && line.startsWith(who)) {
-      s += txt(who, 60, y, 2, '#ffc861');
-      s += txt(line.slice(who.length), 60 + who.length * 12, y, 2, '#d9d0e8');
-    } else {
-      s += txt(line, 60, y, 2, '#d9d0e8');
-    }
+    s += txt(line, 22, y, 2, state.last ? '#d9d0e8' : '#ffd88a');
   });
   return s;
 }
@@ -494,7 +475,7 @@ function minimap(state, cam) {
 
 // ---------------------------------------------------------------- the board
 
-export function renderBoard(state, { avatar = null } = {}) {
+export function renderBoard(state, { idle = 'ARROW KEYS OR THE BUTTONS BELOW TO MOVE. FIND THE STAIRS.' } = {}) {
   const { level, hero: h } = state;
   const b = biomeFor(state.depth);
   const seed = hash(state.seed, state.depth);
@@ -665,7 +646,7 @@ ${minimap(state, cam)}
 ${hurt}
 ${banner(state)}
 ${hud(state)}
-${footer(state, avatar)}
+${footer(state, idle)}
 </g>
 <rect x=".5" y=".5" width="${BW - 1}" height="${VH - 1}" rx="14" fill="none" stroke="#2c2438"/>
 </svg>

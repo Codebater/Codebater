@@ -1,6 +1,6 @@
 // Lantern Deep: the rules.
-// One shared hero, one step per GitHub issue. Everything here is a pure function
-// over a plain JSON state, deterministic from the seed, with no dependencies.
+// Everything here is a pure function over a plain JSON state, deterministic from the
+// seed, with no dependencies. The page (index.html) keeps that state in localStorage.
 
 export const W = 21;
 export const H = 12;
