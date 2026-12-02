@@ -8,7 +8,7 @@ I design and build end to end — brand systems, web products, and AI film.
 
 <!-- LANTERN:START -->
 <p align="center">
-  <img src="game/board-000000.svg" width="840" alt="Lantern Deep, turn 0. The delver is at depth 1, Upper Hollows, with 5 of 5 hearts, 0 gems and the lantern at 83%. In the lantern light: a gem 1 up and 1 right, a gem 4 up.">
+  <img src="game/board-000001.svg" width="840" alt="Lantern Deep, turn 1. The delver is at depth 1, Upper Hollows, with 5 of 5 hearts, 0 gems and the lantern at 83%. In the lantern light: a gem 1 up, a gem 4 up and 1 left.">
 </p>
 
 <p align="center">
@@ -37,11 +37,21 @@ I design and build end to end — brand systems, web products, and AI film.
 
 </details>
 
-<p align="center"><i>No steps yet. The first one is yours.</i></p>
+**Latest steps**
+
+| | Delver | What happened | When (UTC) |
+|:-:|---|---|---|
+| ➡️ | [@Codebater](https://github.com/Codebater) | Stepped right. | 2026-12-02 17:09 |
 
 <details>
-<summary><b>Record book</b> · run 1 · 0 delvers so far</summary>
+<summary><b>Record book</b> · run 1 · 1 delver so far</summary>
 <br>
+
+**Most steps**
+
+| Delver | Steps | Gems | Monsters | Deepest |
+|---|--:|--:|--:|--:|
+| [@Codebater](https://github.com/Codebater) | 1 | 0 | 0 | 1 |
 
 _No run has ended yet._
 
