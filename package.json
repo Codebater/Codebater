@@ -1,0 +1,11 @@
+{
+  "name": "codebater-profile",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build-readme.mjs"
+  },
+  "devDependencies": {
+    "opentype.js": "^1.3.4"
+  }
+}

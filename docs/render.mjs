@@ -1,6 +1,6 @@
 // Lantern Deep: draws the current state as one animated SVG.
-// The page inlines it after every step, and the README shows a still of it in an <img>,
-// so: no scripts, no external fetches, no web fonts, and SMIL-only animation.
+// The game page inlines it after every step. It keeps to what an SVG may do anywhere:
+// no scripts, no external fetches, no web fonts, and SMIL-only animation.
 
 import { W, H, MAX_HP, MAX_OIL, MONSTERS, hash, isWall, key, lightRadius, visibleSet } from './engine.mjs';
 import { textPath, textWidth, fit } from './font.mjs';
@@ -670,5 +670,5 @@ ${footer(state, idle, corner)}
 `;
 }
 
-// The sprites, for the README's outcome cards (tile coordinates, no shared defs needed).
+// The sprites on their own (tile coordinates, no shared defs needed).
 export const sprites = { monster, gem, flask, heart, hero };
