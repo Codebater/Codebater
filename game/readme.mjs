@@ -67,55 +67,43 @@ export function block(state, board, repo) {
     `  ${button('down')}`,
     '</p>',
     '',
-    '<p align="center">',
-    '  <b>One delver, played by everyone who passes through.</b><br>',
-    '  Press an arrow, then <b>Create</b> on the issue that opens. A GitHub Action takes the step,<br>',
-    '  redraws the cave and closes the issue, usually within a minute.',
-    '</p>',
+    '<p align="center"><sub>',
+    '  <b>Lantern Deep</b> is one cave crawler played by everyone who visits. Press an arrow, then <b>Create</b> on the issue that opens.<br>',
+    '  A GitHub Action takes the step and redraws the cave, usually within a minute.',
+    '</sub></p>',
     '',
-  );
-
-  out.push('<details>', '<summary><b>How to play</b></summary>', '<br>', '');
-  out.push(
+    '<details>',
+    `<summary><sub>How to play, latest steps and records · run ${state.run} · ${delvers} ${delvers === 1 ? 'player' : 'players'}</sub></summary>`,
+    '<br>',
+    '',
     '- Walk into a monster to strike it. Slimes are slow, cave bats flit about, stone golems hit for two.',
     '- Gems are the score. The lantern burns a little oil every step, so pick up flasks to keep the light wide. Heart tonics heal.',
     '- Take the stairs to go deeper. Every two floors the cave changes.',
-    '- When the delver falls, the run goes into the record book and a fresh delver starts again at depth 1.',
-    '- Opening an issue needs a GitHub account. The game state is plain JSON in [`game/state.json`](game/state.json), the rules are in [`game/engine.mjs`](game/engine.mjs).',
-    '',
-    '</details>',
+    '- When the delver falls, the run goes into the records and a new one starts at depth 1.',
+    '- Playing needs a GitHub account. The state is plain JSON in [`game/state.json`](game/state.json), the rules are in [`game/engine.mjs`](game/engine.mjs).',
     '',
   );
 
   if (state.log.length) {
-    out.push('**Latest steps**', '', '| | Delver | What happened | When (UTC) |', '|:-:|---|---|---|');
+    out.push('**Latest steps**', '', '| | Player | What happened | When (UTC) |', '|:-:|---|---|---|');
     for (const e of state.log.slice(0, 5)) {
       out.push(`| ${ICON[e.dir]} | ${user(e.login)} | ${cell(e.text)} | ${when(e.at)} |`);
     }
-  } else {
-    out.push('<p align="center"><i>No steps yet. The first one is yours.</i></p>');
+    out.push('');
   }
-  out.push('');
 
-  const runs = bestRuns(state, 5);
   const top = topPlayers(state, 5);
-  out.push(
-    '<details>',
-    `<summary><b>Record book</b> · run ${state.run} · ${delvers} ${delvers === 1 ? 'delver' : 'delvers'} so far</summary>`,
-    '<br>',
-    '',
-  );
   if (top.length) {
-    out.push('**Most steps**', '', '| Delver | Steps | Gems | Monsters | Deepest |', '|---|--:|--:|--:|--:|');
+    out.push('**Most steps**', '', '| Player | Steps | Gems | Monsters | Deepest |', '|---|--:|--:|--:|--:|');
     for (const p of top) out.push(`| ${user(p.login)} | ${p.moves} | ${p.gems} | ${p.kills} | ${p.best} |`);
     out.push('');
   }
+
+  const runs = bestRuns(state, 5);
   if (runs.length) {
-    out.push('**Deepest runs**', '', '| Run | Depth | Gems | Steps | Fell to | Delvers |', '|--:|--:|--:|--:|---|--:|');
+    out.push('**Deepest runs**', '', '| Run | Depth | Gems | Steps | Fell to | Players |', '|--:|--:|--:|--:|---|--:|');
     for (const r of runs) out.push(`| ${r.run} | ${r.depth} | ${r.gems} | ${r.turns} | ${r.killer} | ${r.delvers} |`);
     out.push('');
-  } else {
-    out.push('_No run has ended yet._', '');
   }
   out.push('</details>');
   return out.join('\n');
