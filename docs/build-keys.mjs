@@ -1,5 +1,5 @@
-// Builds the keycap buttons (docs/keys/*.svg): five moves for the game page and the
-// wide PLAY key the profile README links to the page with.
+// Builds the keycap buttons (docs/keys/*.svg): five moves for the game page, the wide
+// PLAY key that links to it, and the three passage keys of the README descent.
 // They never change, so this runs by hand: `node docs/build-keys.mjs`.
 
 import fs from 'node:fs';
@@ -57,12 +57,10 @@ for (const [i, name] of order.entries()) {
   fs.writeFileSync(path.join(OUT, `${name}.svg`), keycap(glyph, delay));
 }
 
-// The README's PLAY key: same cap, wide, with a play triangle and the label.
-function playKey() {
-  const label = 'PLAY IN YOUR BROWSER';
+// A wide key: the same cap, stretched to fit a glyph and a label.
+function wideKey(label, glyph) {
   const s = 2;
-  const w = 44 + 22 + textWidth(label, s) + 30;
-  const tri = 'M30 22l14 9l-14 9z';
+  const w = 66 + textWidth(label, s) + 30;
   const text = (fill) => `<path fill="${fill}" d="${textPath(label, 66, 24, s)}"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 72" width="${w}" height="72" shape-rendering="crispEdges">
 <defs>
@@ -74,10 +72,20 @@ function playKey() {
 <rect x="4" y="4" width="${w - 8}" height="61" rx="12" fill="url(#side)"/>
 <rect x="8" y="6" width="${w - 16}" height="50" rx="9" fill="url(#cap)"/>
 <rect x="14" y="7" width="${w - 28}" height="1.5" rx=".75" fill="#ffffff" opacity=".12"/>
-<g filter="url(#g)" opacity=".5"><animate attributeName="opacity" values=".3;.85;.3" dur="2.4s" repeatCount="indefinite"/><path fill="#ffb43d" d="${tri}" shape-rendering="geometricPrecision"/>${text('#ffb43d')}</g>
-<path fill="#ffd27a" d="${tri}" shape-rendering="geometricPrecision"/>${text('#ffd27a')}
+<g filter="url(#g)" opacity=".5"><animate attributeName="opacity" values=".3;.85;.3" dur="2.4s" repeatCount="indefinite"/>${glyph('#ffb43d')}${text('#ffb43d')}</g>
+${glyph('#ffd27a')}${text('#ffd27a')}
 </svg>
 `;
 }
-fs.writeFileSync(path.join(OUT, 'play.svg'), playKey());
-console.log(`wrote ${order.length + 1} keys to ${OUT}`);
+
+const triangle = (fill) => `<path fill="${fill}" d="M30 22l14 9l-14 9z" shape-rendering="geometricPrecision"/>`;
+const arrow = (dir) => (fill) =>
+  `<path fill="${fill}" transform="rotate(${ROT[dir]} 37 31)" d="${arrowPath(37 - 14, 31 - 14, 4)}"/>`;
+
+// PLAY opens the full game page; the passage keys are the README game's choices.
+fs.writeFileSync(path.join(OUT, 'play.svg'), wideKey('PLAY IN YOUR BROWSER', triangle));
+const passages = { left: 'LEFT', ahead: 'AHEAD', right: 'RIGHT' };
+const arrows = { left: 'left', ahead: 'up', right: 'right' };
+for (const [name, label] of Object.entries(passages))
+  fs.writeFileSync(path.join(OUT, `take-${name}.svg`), wideKey(label, arrow(arrows[name])));
+console.log(`wrote ${order.length + 4} keys to ${OUT}`);

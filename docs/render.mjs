@@ -385,12 +385,11 @@ function hud(state) {
   return s;
 }
 
-function footer(state, idle) {
+function footer(state, idle, corner) {
   const y0 = TOP + BH;
   let s = `<rect x="0" y="${y0}" width="${BW}" height="${FOOT}" fill="url(#hudbg)"/>
 <rect x="0" y="${y0}" width="${BW}" height="1" fill="#ffc861" opacity=".18"/>`;
-  const right1 = `RUN ${state.run}`;
-  const right2 = `TURN ${state.turn}`;
+  const [right1, right2] = corner || [`RUN ${state.run}`, `TURN ${state.turn}`];
   s += txt(right1, BW - 18 - textWidth(right1, 2), y0 + 14, 2, '#8f82ad');
   s += txt(right2, BW - 18 - textWidth(right2, 2), y0 + 34, 2, '#5f5677');
 
@@ -417,6 +416,17 @@ function banner(state) {
   return `<g opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.8;1" dur="4.5s" begin=".4s" fill="freeze"/>
 <rect x="${x}" y="${y}" width="${w}" height="84" rx="10" fill="#07060b" opacity=".88" stroke="#ffc861" stroke-opacity=".35"/>
 ${txt(title, (BW - textWidth(title, 3)) / 2, y + 18, 3, last.died ? '#ff8a8a' : '#ffd88a')}
+${txt(sub, (BW - textWidth(sub, 2)) / 2, y + 54, 2, '#cfc3e6')}</g>`;
+}
+
+// A banner that fades in and stays, for the hand-made README scenes.
+function card({ title, sub, color = '#ffd88a' }) {
+  const w = Math.max(textWidth(title, 3), textWidth(sub, 2)) + 56;
+  const x = (BW - w) / 2;
+  const y = TOP + BH / 2 - 42;
+  return `<g opacity="0"><animate attributeName="opacity" values="0;1" dur="1.2s" begin=".3s" fill="freeze"/>
+<rect x="${x}" y="${y}" width="${w}" height="84" rx="10" fill="#07060b" opacity=".88" stroke="#ffc861" stroke-opacity=".35"/>
+${txt(title, (BW - textWidth(title, 3)) / 2, y + 18, 3, color)}
 ${txt(sub, (BW - textWidth(sub, 2)) / 2, y + 54, 2, '#cfc3e6')}</g>`;
 }
 
@@ -475,7 +485,13 @@ function minimap(state, cam) {
 
 // ---------------------------------------------------------------- the board
 
-export function renderBoard(state, { idle = 'ARROW KEYS OR THE BUTTONS BELOW TO MOVE. FIND THE STAIRS.' } = {}) {
+// Options: idle = footer text before the first step; overlay = extra SVG in cave (tile)
+// coordinates, drawn over the light; banner = { title, sub, color } that stays on screen;
+// corner = the two short lines bottom right (run and turn by default).
+export function renderBoard(
+  state,
+  { idle = 'ARROW KEYS OR THE BUTTONS BELOW TO MOVE. FIND THE STAIRS.', overlay = '', banner: still = null, corner = null } = {},
+) {
   const { level, hero: h } = state;
   const b = biomeFor(state.depth);
   const seed = hash(state.seed, state.depth);
@@ -639,16 +655,20 @@ ${CRYSTAL.map((c, i) => `<radialGradient id="cg${i}"><stop offset="0" stop-color
 <animate attributeName="opacity" values=".45;.65;.5;.7;.45" dur="1.3s" repeatCount="indefinite"/></circle>
 ${dust}</g>
 <g>${fx}</g>
+${overlay}
 </g>
 </g>
 <rect x="0" y="${TOP}" width="${BW}" height="${BH}" fill="url(#vig)"/>
 ${minimap(state, cam)}
 ${hurt}
-${banner(state)}
+${still ? card(still) : banner(state)}
 ${hud(state)}
-${footer(state, idle)}
+${footer(state, idle, corner)}
 </g>
 <rect x=".5" y=".5" width="${BW - 1}" height="${VH - 1}" rx="14" fill="none" stroke="#2c2438"/>
 </svg>
 `;
 }
+
+// The sprites, for the README's outcome cards (tile coordinates, no shared defs needed).
+export const sprites = { monster, gem, flask, heart, hero };
