@@ -7,6 +7,11 @@ on:
   issues:
     types: [opened]
   workflow_dispatch:
+    inputs:
+      issue:
+        description: "Also take this issue number (for when the issue list lags)"
+        required: false
+        default: ""
   schedule:
     - cron: "41 * * * *" # hourly sweep for any move a busy minute left behind
 
@@ -36,6 +41,7 @@ jobs:
         id: play
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LANTERN_ISSUE: ${{ inputs.issue }}
         run: node game/play.mjs
 
       - name: Commit the new cave

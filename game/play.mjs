@@ -57,7 +57,32 @@ async function openMoveIssues() {
     for (const i of list) if (!i.pull_request && MOVE.test(i.title)) found.push(i);
     if (list.length < 100) break;
   }
+  // The list endpoint can lag behind new issues, so the issue that triggered this run
+  // (or one named on a manual run) is also fetched directly by number.
+  for (const n of extraIssueNumbers()) {
+    if (found.some((i) => i.number === n)) continue;
+    try {
+      const i = await api('GET', `/repos/${REPO}/issues/${n}`);
+      if (i.state === 'open' && !i.pull_request && MOVE.test(i.title)) found.push(i);
+    } catch (e) {
+      console.error(`issue ${n}: ${e.message}`);
+    }
+  }
+  found.sort((a, b) => a.number - b.number);
   return found.slice(0, MAX_PER_RUN);
+}
+
+function extraIssueNumbers() {
+  const nums = [];
+  try {
+    const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+    if (Number.isInteger(event.issue?.number)) nums.push(event.issue.number);
+  } catch {
+    // no event file outside Actions
+  }
+  const asked = Number.parseInt(process.env.LANTERN_ISSUE || '', 10);
+  if (Number.isInteger(asked) && asked > 0) nums.push(asked);
+  return nums;
 }
 
 // The last delver's avatar is inlined: an SVG in a README <img> cannot fetch anything.
