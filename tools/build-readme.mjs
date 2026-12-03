@@ -1,7 +1,7 @@
 // Builds the profile README's pictures and writes them into it:
 //   - the island: one animated SVG of a floating island with a landmark for every
 //     project, living through a whole day (tools/island.mjs draws it);
-//   - Selected work: one animated card per public project.
+//   - Side projects: one animated card per pinned repository.
 // Writes docs/island.svg and docs/work/*.svg, and the README blocks between the HERO and
 // WORK markers. Run after changing anything here: `npm run build` (needs `npm install` once).
 
@@ -226,8 +226,8 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g
 
 const ISLAND_ALT =
   'A small floating island that lives through a whole day, from golden hour to night to morning. ' +
-  'Each landmark is one of our projects: the GRAPHIQ Studio building, a radar station for travel-radar, a lighthouse for pocket4-luts, ' +
-  'an open-air cinema for claude-film-skills, two people talking on a bench for duet, a giant phone for nokify and a newsstand with a radio mast for folio.';
+  'Each landmark is a side project: a radar station for travel-radar, a lighthouse for pocket4-luts, ' +
+  'an open-air cinema for claude-film-skills, two people talking on a bench for duet, a giant phone for nokify and a newsstand with a radio mast for folio. The GRAPHIQ Studio building stands in the middle.';
 
 // <picture> keeps GitHub from wrapping the image in a link to the raw file.
 function heroBlock() {
@@ -248,7 +248,7 @@ function workBlock() {
   return [
     '<!-- WORK:START -->',
     '<div align="center">',
-    `<picture><img src="docs/work/heading.svg" width="840" alt="Selected work"></picture>`,
+    `<picture><img src="docs/work/heading.svg" width="840" alt="Side projects"></picture>`,
     ...rows,
     '</div>',
     '<!-- WORK:END -->',
@@ -265,7 +265,7 @@ function replaceBlock(md, name, block) {
 
 // ---------------------------------------------------------------- write
 
-const files = { 'island.svg': islandSVG(), 'work/heading.svg': heading('Selected work', 'OPEN SOURCE, BUILT END TO END') };
+const files = { 'island.svg': islandSVG(), 'work/heading.svg': heading('Side projects', 'OPEN SOURCE, BUILT AFTER HOURS') };
 for (const w of WORK) files[`work/${w.repo}.svg`] = workCard(w);
 
 for (const [name, svg] of Object.entries(files)) {

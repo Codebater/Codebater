@@ -4,14 +4,14 @@ Founder & designer at [GRAPHIQ Studio](https://graphiq.art). Brand systems, web 
 
 <!-- HERO:START -->
 <div align="center">
-<picture><img src="docs/island.svg" width="840" alt="A small floating island that lives through a whole day, from golden hour to night to morning. Each landmark is one of our projects: the GRAPHIQ Studio building, a radar station for travel-radar, a lighthouse for pocket4-luts, an open-air cinema for claude-film-skills, two people talking on a bench for duet, a giant phone for nokify and a newsstand with a radio mast for folio."></picture>
+<picture><img src="docs/island.svg" width="840" alt="A small floating island that lives through a whole day, from golden hour to night to morning. Each landmark is a side project: a radar station for travel-radar, a lighthouse for pocket4-luts, an open-air cinema for claude-film-skills, two people talking on a bench for duet, a giant phone for nokify and a newsstand with a radio mast for folio. The GRAPHIQ Studio building stands in the middle."></picture>
 <p><sub>One SVG, drawn and animated in code. A whole day passes on the island every 36 seconds.</sub></p>
 </div>
 <!-- HERO:END -->
 
 <!-- WORK:START -->
 <div align="center">
-<picture><img src="docs/work/heading.svg" width="840" alt="Selected work"></picture>
+<picture><img src="docs/work/heading.svg" width="840" alt="Side projects"></picture>
 <p>
 <a href="https://github.com/Codebater/duet"><img src="docs/work/duet.svg" width="400" alt="duet: A full-duplex voice agent built from small models on one laptop: its own echo canceller, replies in about 300 ms, barge-in."></a>
 <a href="https://github.com/Codebater/folio"><img src="docs/work/folio.svg" width="400" alt="folio: Paperwire, an iPhone RSS reader. Syncs with your own FreshRSS and reads every article aloud offline, highlighting each word."></a>

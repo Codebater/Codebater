@@ -1089,13 +1089,13 @@ export function islandSVG() {
 
   // title, labels
   const labels = LABELS.map((l) => label(T, l, named[l.key].anchor)).join('');
-  const title = `<g fill="${INK[0]}">${tl('fill', INK)}${TS.text('mono', 'GRAPHIQ STUDIO', { x: 70, y: 74, size: 17, tracking: 0.3, fill: 'inherit' })}</g>
-<g fill="${INK[0]}">${tl('fill', INK)}${TS.text('italic', 'Everything on this island', { x: 66, y: 136, size: 50, fill: 'inherit' })}${TS.text('italic', 'is something we built.', { x: 66, y: 190, size: 50, fill: 'inherit' })}</g>`;
+  const title = `<g fill="${INK[0]}">${tl('fill', INK)}${TS.text('mono', 'SIDE PROJECTS', { x: 70, y: 74, size: 17, tracking: 0.3, fill: 'inherit' })}</g>
+<g fill="${INK[0]}">${tl('fill', INK)}${TS.text('italic', 'Things built on the side,', { x: 66, y: 136, size: 50, fill: 'inherit' })}${TS.text('italic', 'one landmark each.', { x: 66, y: 190, size: 50, fill: 'inherit' })}</g>`;
 
   const overlays = `<rect width="${IW}" height="${IH}" fill="#ff9d68" opacity="${f3(WARM[0] * 0.4)}">${tl('opacity', WARM.map((v) => f3(v * 0.4)))}</rect>
 <rect width="${IW}" height="${IH}" fill="#36427f" opacity="0" style="mix-blend-mode:multiply">${tl('opacity', NIGHT.map((v) => f3(v * 0.9)))}</rect>`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${IW} ${IH}" width="${IW / 2}" height="${IH / 2}" role="img" aria-label="A small floating island that lives through a whole day. Each landmark is one of our projects.">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${IW} ${IH}" width="${IW / 2}" height="${IH / 2}" role="img" aria-label="A small floating island that lives through a whole day. Each landmark is a side project.">
 <defs>${D.markup()}${TS.defs()}${masks}<clipPath id="frame"><rect width="${IW}" height="${IH}" rx="30"/></clipPath></defs>
 <g clip-path="url(#frame)"><rect width="${IW}" height="${IH}" fill="${skyFill}"/>${sun}
 ${farIsland(185, 610, 0.75, rnd)}${farIsland(1500, 690, 0.6, rnd)}${farClouds}${back.svg}
