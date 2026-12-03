@@ -1,223 +1,22 @@
 // Builds the profile README's pictures and writes them into it:
-//   - Lantern Deep, a four-floor descent played inside the README. A README runs no
-//     scripts, but <details> opens on a click, so every floor is a picture with three
-//     passages to open. The right one holds the next floor; the others end the run or
-//     hold a note that helps further down.
+//   - the island: one animated SVG of a floating island with a landmark for every
+//     project, living through a whole day (tools/island.mjs draws it);
 //   - Selected work: one animated card per public project.
-// Writes docs/descent/*.svg, docs/keys/take-*.svg, docs/keys/play.svg, docs/work/*.svg
-// and the README blocks between the DESCENT and WORK markers.
-// Run after changing anything here: `npm run build` (needs `npm install` once).
+// Writes docs/island.svg and docs/work/*.svg, and the README blocks between the HERO and
+// WORK markers. Run after changing anything here: `npm run build` (needs `npm install` once).
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { islandSVG } from './island.mjs';
 import { measure, typesetter } from './type.mjs';
-import { BIOMES, HUES, bat, defs, deepScene, flask, floorScene, gem, golem, mix, pulse, r1, rng, slime } from './scene.mjs';
+import { defs, r0, r1, rng } from './util.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
 const README = path.join(ROOT, 'README.md');
-const PLAY = 'https://codebater.github.io/Codebater/';
-const ORDER = ['left', 'ahead', 'right'];
-const SAY = { left: 'the left passage', ahead: 'the passage ahead', right: 'the right passage' };
-const r0 = Math.round;
 
-// ---------------------------------------------------------------- the floors
-
-const FLOORS = [
-  {
-    biome: 'ochre',
-    k: 1,
-    oil: 1,
-    way: 'right',
-    cold: ['right'],
-    eyes: [],
-    things: { left: 'slime', ahead: 'gem' },
-    say: 'A slime blocks the left. Something glints ahead. Cold air breathes from the right.',
-    alt: 'Floor 1 of 4, the Ochre Hollows. Three passages lead on: a slime waits at the mouth of the left one, a gem glints in the one ahead, and cold air drifts out of the right one.',
-    title: 'Lantern Deep',
-    subtitle: 'A DESCENT IN FOUR FLOORS · PLAYABLE RIGHT HERE',
-    ends: {
-      left: { dead: true, who: 'slime', title: 'The lantern went out.', body: 'The slime at the mouth of the passage was not asleep.' },
-      ahead: { item: 'gem', title: 'A gem, and a dead end.', lead: 'Scratched into the rock:', note: 'When two passages breathe cold, trust the quiet one.' },
-    },
-  },
-  {
-    biome: 'moss',
-    k: 0.95,
-    oil: 0.82,
-    way: 'left',
-    cold: ['left'],
-    eyes: [],
-    things: { ahead: 'bat', right: 'oil' },
-    say: 'A bat hangs in the passage ahead. Oil glints on the right. The left one breathes cold.',
-    alt: 'Floor 2 of 4, Mossglow Cavern. Cold air drifts out of the left passage, a cave bat hangs in the one ahead, and an oil flask lies in the right one.',
-    ends: {
-      ahead: { dead: true, who: 'bat', title: 'The lantern went out.', body: 'The bat went for the flame first.' },
-      right: { item: 'oil', title: 'Oil, and a dead end.', lead: 'A note pinned to the wall:', note: 'When the light fails, keep to the left wall.' },
-    },
-  },
-  {
-    biome: 'amethyst',
-    k: 0.9,
-    oil: 0.6,
-    way: 'ahead',
-    cold: ['ahead', 'right'],
-    eyes: ['right'],
-    things: { left: 'gem' },
-    gemHue: 'violet',
-    say: 'Two passages breathe cold. Far back in the right one, something blinks.',
-    alt: 'Floor 3 of 4, the Amethyst Vault. An amethyst lies at the mouth of the left passage. Cold air drifts out of the passage ahead and out of the right one, where something blinks far back in the dark.',
-    ends: {
-      left: { item: 'amethyst', title: 'An amethyst, and a dead end.', body: 'The air in here is warm and still. The way down always breathes cold.' },
-      right: { dead: true, who: 'eyes', title: 'The lantern went out.', body: 'The cold air came from a bat roost. The eyes were the clue.' },
-    },
-  },
-  {
-    biome: 'drowned',
-    k: 0.56,
-    oil: 0.06,
-    way: 'left',
-    cold: [],
-    eyes: [],
-    things: { ahead: 'golem', right: 'water' },
-    say: 'The lantern gutters. You can barely make out the passages.',
-    alt: 'Floor 4 of 4, the Drowned Roots. The lantern is almost out and the three passages are lost in the dark. Embers glow faintly in the one ahead, and water ripples in the right one.',
-    ends: {
-      ahead: { dead: true, who: 'golem', title: 'The lantern went out.', body: 'A stone golem stood in the passage. You never saw it.' },
-      right: { dead: true, who: 'water', title: 'The lantern went out.', body: 'The roots gave way to deep water. Lanterns do not float.' },
-    },
-  },
-];
-
-// ---------------------------------------------------------------- outcome cards
-
-const CW = 1680;
-const CREAM = '#f6ecdf';
-
-function snuffedLantern(D, x, y, glow) {
-  const ember = D.radial('ember', '#ff6a2a', [[0, 0.9], [1, 0]]);
-  const back = D.radial('back', glow, [[0, 0.3], [1, 0]]);
-  let smoke = '';
-  for (let i = 0; i < 3; i++) {
-    smoke += `<path d="M0 0c-14 -20 14 -36 0 -56c-12 -18 10 -34 0 -50" fill="none" stroke="#b9ada3" stroke-width="5" stroke-linecap="round" opacity="0">
-<animateTransform attributeName="transform" type="translate" values="0 0;${i * 6 - 6} -90" dur="4.2s" begin="${i * 1.4}s" repeatCount="indefinite"/>
-<animate attributeName="opacity" values="0;.45;0" dur="4.2s" begin="${i * 1.4}s" repeatCount="indefinite"/></path>`;
-  }
-  return `<ellipse cx="${x}" cy="${y - 60}" rx="250" ry="200" fill="${back}"/>
-<g transform="translate(${x} ${y})">
-<ellipse cx="0" cy="100" rx="110" ry="14" fill="#000" opacity=".5"/>
-<path d="M-26 -150a26 26 0 0 1 52 0" fill="none" stroke="#5c5148" stroke-width="6"/>
-<path d="M-46 -124h92l-14 -22h-64Z" fill="#3a322c"/>
-<rect x="-56" y="-124" width="112" height="196" rx="18" fill="#141110" stroke="#4a4038" stroke-width="5"/>
-<path d="M-56 -50h112M0 -124v196" stroke="#2c2622" stroke-width="4"/>
-<rect x="-66" y="72" width="132" height="26" rx="8" fill="#3a322c"/>
-<path d="M-4 30v-24h8v24Z" fill="#2a2420"/>
-<circle cx="0" cy="4" r="22" fill="${ember}">${pulse('opacity', '.9;.4;.8;.3;.9', 2.6)}</circle>
-<circle cx="0" cy="5" r="3.5" fill="#ff9a5a">${pulse('opacity', '1;.5;1;.4;1', 2.6)}</circle>
-<g transform="translate(0 -2)">${smoke}</g></g>`;
-}
-
-function watcher(D, who, h) {
-  // what got you, as two eyes (or a ripple) in the dark behind the lantern
-  const col = { slime: '#8dff9e', bat: '#ff4b3a', eyes: '#ff4b3a', golem: '#ffab3d', water: '#9fd6ff' }[who];
-  const glow = D.radial('watch', col, [[0, 0.85], [1, 0]]);
-  if (who === 'water') {
-    let s = '';
-    for (let i = 0; i < 3; i++) {
-      s += `<ellipse cx="260" cy="${h - 46}" rx="20" ry="5" fill="none" stroke="${col}" stroke-width="2.5" opacity="0">
-<animate attributeName="rx" values="20;190" dur="4s" begin="${i * 1.33}s" repeatCount="indefinite"/><animate attributeName="ry" values="5;34" dur="4s" begin="${i * 1.33}s" repeatCount="indefinite"/>
-<animate attributeName="opacity" values="0;.5;0" dur="4s" begin="${i * 1.33}s" repeatCount="indefinite"/></ellipse>`;
-    }
-    return s;
-  }
-  const gap = who === 'golem' ? 40 : 30;
-  const [x, y] = [420, 96];
-  return `<g>${pulse('opacity', '1;1;0;1;1', 3.8)}
-<circle cx="${x - gap / 2}" cy="${y}" r="20" fill="${glow}"/><circle cx="${x + gap / 2}" cy="${y}" r="20" fill="${glow}"/>
-<ellipse cx="${x - gap / 2}" cy="${y}" rx="5" ry="3.4" fill="#fff" opacity=".85"/><ellipse cx="${x + gap / 2}" cy="${y}" rx="5" ry="3.4" fill="#fff" opacity=".85"/></g>`;
-}
-
-function outcomeCard(f, n, dir, end) {
-  const pal = BIOMES[f.biome];
-  const D = defs('c');
-  const T = typesetter();
-  const red = '#ff9a85';
-  const accent = end.dead ? red : pal.accent;
-  const x = 560;
-  const wText = 1040;
-  let y = 104;
-  let body = T.text('mono', `FLOOR ${n} · ${dir.toUpperCase()}`, { x, y, size: 20, tracking: 0.28, fill: accent, opacity: 0.9 });
-  y += 92;
-  body += T.text('italic', end.title, { x: x - 4, y, size: 88, fill: CREAM });
-  y += 66;
-  if (end.body) {
-    const p = T.paragraph('sans', end.body, { x, y, size: 32, width: wText, leading: 1.4, fill: '#cdbfb1' });
-    body += p.svg;
-    y += p.height;
-  }
-  if (end.note) {
-    body += T.text('sans', end.lead, { x, y, size: 28, fill: '#a99b8e' });
-    y += 64;
-    const p = T.paragraph('italic', `“${end.note}”`, { x: x - 14, y, size: 52, width: wText, leading: 1.15, fill: pal.accent });
-    body += p.svg;
-    y += p.height - 20;
-  }
-  y += 48;
-  body += T.text('mono', 'CLOSE THIS PASSAGE AND TRY ANOTHER', { x, y, size: 20, tracking: 0.28, fill: '#9c8e80' });
-  const h = Math.max(430, r0(y + 70));
-  const glowCol = end.dead ? '#ff5a3a' : pal.light;
-  let left = '';
-  if (end.dead) {
-    left = watcher(D, end.who, h) + snuffedLantern(D, 260, h / 2 + 10, glowCol);
-  } else {
-    const halo = D.radial('itemhalo', pal.light, [[0, 0.32], [1, 0]]);
-    const item = end.item === 'oil' ? flask(D) : gem(D, end.item === 'amethyst' ? HUES.violet : HUES.cyan);
-    left = `<ellipse cx="260" cy="${h / 2}" rx="260" ry="220" fill="${halo}"/>
-<path d="M150 ${h / 2 + 120}l40 -46h140l40 46Z" fill="${mix(pal.rock[1], pal.rock[2], 0.4)}"/><path d="M190 ${h / 2 + 74}h140l-16 -14h-108Z" fill="${pal.rock[3]}" opacity=".7"/>
-<g transform="translate(260 ${h / 2 + 64}) scale(1.7)">${item}</g>`;
-  }
-  const edge = D.url('edge', `<linearGradient id="ID" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${accent}" stop-opacity="0"/><stop offset=".5" stop-color="${accent}" stop-opacity=".5"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></linearGradient>`);
-  const label = end.dead ? `${end.title} ${end.body}` : `${end.title} ${end.lead || ''} ${end.note || end.body || ''}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CW} ${h}" width="${CW / 2}" height="${h / 2}" role="img" aria-label="${label.trim().replace(/"/g, '&quot;')}">
-<defs>${D.markup()}${T.defs()}</defs>
-<rect x="1" y="1" width="${CW - 2}" height="${h - 2}" rx="28" fill="${pal.abyss}" stroke="#ffffff" stroke-opacity=".08" stroke-width="2"/>
-<rect x="120" y="1" width="${CW - 240}" height="2" fill="${edge}"/>
-${left}${body}</svg>\n`;
-}
-
-// ---------------------------------------------------------------- keys
-
-const AMBER = ['#ffd894', '#f0a24c'];
-
-function arrowGlyph(dir) {
-  const rot = { left: 180, ahead: -90, right: 0, play: 0 }[dir];
-  if (dir === 'play') return '<path d="M-8 -12L13 0L-8 12Z" fill="#1b1209"/>';
-  return `<path d="M-11 0H11M3 -9L12 0L3 9" fill="none" stroke="#1b1209" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(${rot})"/>`;
-}
-
-function key(label, dir) {
-  const T = typesetter();
-  const D = defs('k');
-  const tw = measure('semi', label, 34, -0.01);
-  const w = r0(52 + 34 + 26 + tw + 46);
-  const h = 104;
-  const words = T.text('semi', label, { x: 112, y: 64, size: 34, tracking: -0.01, fill: '#f6ead8' });
-  const fill = D.url('fill', `<linearGradient id="ID" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241c16"/><stop offset="1" stop-color="#130f0c"/></linearGradient>`);
-  const rim = D.url('rim', `<linearGradient id="ID" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${AMBER[0]}" stop-opacity=".7"/><stop offset="1" stop-color="${AMBER[1]}" stop-opacity=".18"/></linearGradient>`);
-  const knob = D.url('knob', `<linearGradient id="ID" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${AMBER[0]}"/><stop offset="1" stop-color="${AMBER[1]}"/></linearGradient>`);
-  const sheen = D.url('sheen', `<linearGradient id="ID" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".13"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`);
-  const clip = `<clipPath id="pill"><rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${(h - 4) / 2}"/></clipPath>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w / 2}" height="${h / 2}" role="img" aria-label="${label}">
-<defs>${D.markup()}${clip}${T.defs()}</defs>
-<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${(h - 4) / 2}" fill="${fill}" stroke="${rim}" stroke-width="2.5"/>
-<g clip-path="url(#pill)"><g transform="skewX(-20)"><rect x="-160" y="0" width="120" height="${h}" fill="${sheen}"><animateTransform attributeName="transform" type="translate" values="0 0;0 0;${w + 260} 0" keyTimes="0;.55;1" dur="4.5s" repeatCount="indefinite"/></rect></g></g>
-<circle cx="52" cy="52" r="34" fill="${knob}"/><g transform="translate(52 52)">${arrowGlyph(dir)}</g>
-${words}
-</svg>\n`;
-}
-
-// ---------------------------------------------------------------- section heading
+// ---------------------------------------------------------------- headings
 
 function heading(title, kicker) {
   const T = typesetter();
@@ -406,42 +205,21 @@ ${text}</svg>\n`;
 // ---------------------------------------------------------------- README blocks
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-// <picture> keeps GitHub from wrapping the image in a link to itself, which would
-// open the SVG instead of the passage.
-const pic = (src, alt, attrs = 'width="840"') => `<picture><img src="docs/${src}" ${attrs} alt="${esc(alt)}"></picture>`;
 
-function floorBlock(i) {
-  const f = FLOORS[i];
-  const out = [pic(`descent/floor-${i + 1}.svg`, f.alt)];
-  if (i === 0) out.push('<p><sub>Open a passage to take it. Close it again to back out.</sub></p>');
-  for (const dir of ORDER) {
-    out.push('<details>', `<summary>${pic(`keys/take-${dir}.svg`, `Take ${SAY[dir]}`, 'height="52"')}</summary>`);
-    if (dir === f.way) out.push(i + 1 < FLOORS.length ? floorBlock(i + 1) : deepBlock());
-    else {
-      const e = f.ends[dir];
-      out.push(pic(`descent/${i + 1}-${dir}.svg`, [e.title, e.body, e.lead, e.note && `“${e.note}”`].filter(Boolean).join(' ')));
-    }
-    out.push('</details>');
-  }
-  return out.join('\n');
-}
+const ISLAND_ALT =
+  'A small floating island that lives through a whole day, from golden hour to night to morning. ' +
+  'Each landmark is one of our projects: the GRAPHIQ Studio building, a radar station for travel-radar, a lighthouse for pocket4-luts, ' +
+  'an open-air cinema for claude-film-skills, two people talking on a bench for duet, a giant phone for nokify and a boutique for armoire.';
 
-function deepBlock() {
+// <picture> keeps GitHub from wrapping the image in a link to the raw file.
+function heroBlock() {
   return [
-    pic('descent/the-deep.svg', 'You reached the deep: a hall of crystal and gems, four floors down.'),
-    `<p><a href="${PLAY}"><img src="docs/keys/play.svg" height="52" alt="Play the full game"></a></p>`,
-    '<p><sub>The full cave never ends: new floors, monsters and gems on every run.<br>The keys below are the passages you did not take.</sub></p>',
-  ].join('\n');
-}
-
-function descentBlock() {
-  return [
-    '<!-- DESCENT:START -->',
+    '<!-- HERO:START -->',
     '<div align="center">',
-    floorBlock(0),
-    `<p><sub><b>Lantern Deep</b> is drawn and animated in plain SVG, and played with nothing but the fold-outs GitHub allows. <a href="${PLAY}">The endless version</a> runs in your browser.</sub></p>`,
+    `<picture><img src="docs/island.svg" width="840" alt="${esc(ISLAND_ALT)}"></picture>`,
+    '<p><sub>One SVG, drawn and animated in code. A whole day passes on the island every 36 seconds.</sub></p>',
     '</div>',
-    '<!-- DESCENT:END -->',
+    '<!-- HERO:END -->',
   ].join('\n');
 }
 
@@ -469,23 +247,7 @@ function replaceBlock(md, name, block) {
 
 // ---------------------------------------------------------------- write
 
-const files = {};
-FLOORS.forEach((f, i) => {
-  const n = i + 1;
-  files[`descent/floor-${n}.svg`] = floorScene({ ...f, id: `f${n}`, floor: `FLOOR ${n} / 4`, label: f.alt });
-  for (const [dir, end] of Object.entries(f.ends)) files[`descent/${n}-${dir}.svg`] = outcomeCard(f, n, dir, end);
-});
-files['descent/the-deep.svg'] = deepScene({
-  label: 'You reached the deep: a hall of crystal and gems, four floors down.',
-  title: 'You reached the deep.',
-  subtitle: 'FOUR FLOORS DOWN, AND THE LANTERN STILL LIT',
-  say: 'Close the passages to play again, or keep going in the endless version.',
-});
-files['keys/take-left.svg'] = key('Left passage', 'left');
-files['keys/take-ahead.svg'] = key('Straight ahead', 'ahead');
-files['keys/take-right.svg'] = key('Right passage', 'right');
-files['keys/play.svg'] = key('Play the endless version', 'play');
-files['work/heading.svg'] = heading('Selected work', 'OPEN SOURCE, BUILT END TO END');
+const files = { 'island.svg': islandSVG(), 'work/heading.svg': heading('Selected work', 'OPEN SOURCE, BUILT END TO END') };
 for (const w of WORK) files[`work/${w.repo}.svg`] = workCard(w);
 
 for (const [name, svg] of Object.entries(files)) {
@@ -493,7 +255,7 @@ for (const [name, svg] of Object.entries(files)) {
   fs.writeFileSync(path.join(DOCS, name), svg);
 }
 let md = fs.readFileSync(README, 'utf8');
-md = replaceBlock(md, 'DESCENT', descentBlock());
+md = replaceBlock(md, 'HERO', heroBlock());
 md = replaceBlock(md, 'WORK', workBlock());
 fs.writeFileSync(README, md);
 
