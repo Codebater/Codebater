@@ -28,7 +28,7 @@ const SITES = {
   film: [4.2, 0.4],
   duet: [3.3, 3.4],
   nokia: [0.6, 4.9],
-  armoire: [-3.6, 2.5],
+  paper: [-3.6, 2.5],
   pond: [-2.0, 4.4],
   plaza: [0.8, 0.6],
 };
@@ -717,39 +717,55 @@ function nokia(D, rnd) {
   return o;
 }
 
-// armoire: a small boutique with a striped awning and a lit window.
-function boutique(D, rnd) {
-  const [ax, ay] = SITES.armoire;
+// folio (Paperwire): a newsstand with papers in the window and a radio mast on the roof,
+// broadcasting the news.
+function newsstand(D, rnd) {
+  const [ax, ay] = SITES.paper;
   const o = thing(ax + ay);
   const x0 = ax - 0.8;
   const y0 = ay - 0.65;
   const W = 1.6;
   const Dp = 1.3;
   const H = 1.15;
-  add(o, box(x0, y0, 0, W, Dp, H, { top: '#f4e9e2', side: '#f5e6de' }));
-  add(o, roof(x0, y0, H, W, Dp, 0.62, '#c86f82', '#f5e6de'));
+  // the mast rises out of the ridge, so it goes down first and the roof covers its foot
+  const mx = x0 + W * 0.72;
+  const my = y0 + Dp / 2;
+  add(o, frustum(mx, my, H + 0.4, 0.04, 1.05, 5, '#4a4552', 0.022));
+  add(o, box(x0, y0, 0, W, Dp, H, { top: '#f3eadb', side: '#f6eddf' }));
+  add(o, roof(x0, y0, H, W, Dp, 0.62, '#9a4b1c', '#f6eddf'));
   const fy = y0 + Dp + 0.005;
   const glass = wallQuad('y', x0, fy, H, 0.16, 1.04, 0.36, 0.98);
   o.svg += `<path fill="${lit('#45506a', [0, 1, 0])}" d="${dp(glass)}"/>`;
-  const clothes = `<path d="M.3 .5h.2l.06 .38h-.32Z" fill="#f2a0b8"/><path d="M.56 .5h.2v.4h-.2Z" fill="#f5d9a8"/><path d="M.82 .5h.17l.03 .36h-.23Z" fill="#9fc4f0"/><path d="M.2 .46h.8" stroke="#c9b7a9" stroke-width=".02"/>`;
-  o.svg += onWall('y', x0, fy, H, clothes);
-  o.svg += `<path fill="${lit('#7b4a55', [0, 1, 0])}" d="${dp(wallQuad('y', x0, fy, H, 1.16, 1.44, 0.42, 1.15))}"/>`;
+  const paper = (u, tilt) =>
+    `<g transform="rotate(${tilt} ${f3(u + 0.1)} .7)"><rect x="${f3(u)}" y=".5" width=".2" height=".36" fill="#f7f1e6"/><rect x="${f3(u + 0.025)}" y=".54" width=".15" height=".045" fill="#2b2420"/>` +
+    `<rect x="${f3(u + 0.025)}" y=".61" width=".15" height=".022" fill="#8a7d72"/><rect x="${f3(u + 0.025)}" y=".65" width=".1" height=".022" fill="#8a7d72"/><rect x="${f3(u + 0.025)}" y=".7" width=".15" height=".11" fill="#c9a77e"/></g>`;
+  const papers = `${paper(0.27, -4)}${paper(0.52, 2)}${paper(0.77, -2)}<path d="M.2 .9h.8" stroke="#8a6a4f" stroke-width=".03"/>`;
+  o.svg += onWall('y', x0, fy, H, papers);
+  o.svg += `<path fill="${lit('#5b3a2a', [0, 1, 0])}" d="${dp(wallQuad('y', x0, fy, H, 1.16, 1.44, 0.42, 1.15))}"/>`;
   // awning
   const stripes = 8;
   for (let i = 0; i < stripes; i++) {
     const xa = x0 + 0.1 + (i * 1.0) / stripes;
     const xb = xa + 1.0 / stripes;
-    const c = i % 2 ? '#fbf3ee' : '#e98fa8';
+    const c = i % 2 ? '#f7efe2' : '#b8612c';
     add(o, solid([{ p: [[xa, fy, 1.0], [xb, fy, 1.0], [xb, fy + 0.36, 0.8], [xa, fy + 0.36, 0.8]], c }], [xa, fy - 1, 0]));
     add(o, solid([{ p: [[xa, fy + 0.36, 0.8], [xb, fy + 0.36, 0.8], [xb, fy + 0.36, 0.72], [xa, fy + 0.36, 0.72]], c }], [xa, fy - 1, 0.76]));
   }
   // side window
   const side = wallQuad('x', x0 + W + 0.005, y0 + Dp, H, 0.35, 0.95, 0.4, 0.8);
   o.svg += `<path fill="${lit('#45506a', [1, 0, 0])}" d="${dp(side)}"/>`;
-  const shop = D.radial('shop', '#ffc2b3', [[0, 0.5], [1, 0]]);
+  const shop = D.radial('shop', '#ffd59a', [[0, 0.5], [1, 0]]);
   const [gx, gy] = P(...mean(glass));
-  glow(o, `<g opacity="0">${switchOn(rnd)}<path fill="#ffe2c4" d="${dp(glass)}"/>${onWall('y', x0, fy, H, clothes)}<path fill="#ffd9b0" d="${dp(side)}"/><ellipse cx="${f1(gx)}" cy="${f1(gy + 30)}" rx="110" ry="60" fill="${shop}"/></g>`, gx, gy + 30, 110);
-  o.anchor = P(x0 + W / 2, y0 + Dp / 2, H + 0.62);
+  glow(o, `<g opacity="0">${switchOn(rnd)}<path fill="#ffe6bf" d="${dp(glass)}"/>${onWall('y', x0, fy, H, papers)}<path fill="#ffdcae" d="${dp(side)}"/><ellipse cx="${f1(gx)}" cy="${f1(gy + 30)}" rx="110" ry="60" fill="${shop}"/></g>`, gx, gy + 30, 110);
+  // the mast top: a beacon, and the news going out in rings
+  const [tx, ty] = P(mx, my, H + 1.45);
+  o.svg += `<circle cx="${f1(tx)}" cy="${f1(ty)}" r="4.2" fill="#e0a458"/>`;
+  for (let k = 0; k < 3; k++) {
+    o.svg += `<ellipse cx="${f1(tx)}" cy="${f1(ty)}" rx="5" ry="3.5" fill="none" stroke="#f7d78c" stroke-width="2.2" opacity="0">${loop('rx', '6;44', 3, k)}${loop('ry', '4;28', 3, k)}${loop('opacity', '.9;0', 3, k)}</ellipse>`;
+  }
+  grow(o.box, tx, ty, 6);
+  glow(o, lampGlow(D, tx, ty, rnd, '#ffd27a', 34), tx, ty, 34);
+  o.anchor = [tx, ty - 4];
   return o;
 }
 
@@ -878,7 +894,7 @@ const LABELS = [
   { key: 'cinema', name: 'claude-film-skills', tint: '#b79bff', at: [1400, 470] },
   { key: 'duet', name: 'duet', tint: '#4fd6c8', at: [1130, 760] },
   { key: 'nokia', name: 'nokify', tint: '#b6e36a', at: [610, 800] },
-  { key: 'boutique', name: 'armoire', tint: '#f2a0b8', at: [290, 300] },
+  { key: 'paper', name: 'folio', tint: '#f7d78c', at: [290, 300] },
 ];
 
 function label(T, l, anchor) {
@@ -914,13 +930,13 @@ export function islandSVG() {
   const fall = waterfall(D, grd.fall, rnd);
 
   // things, back to front
-  const objs = [studio(D, rnd), radar(D, rnd), lighthouse(D, rnd), cinema(D, rnd), duet(D, rnd), nokia(D, rnd), boutique(D, rnd), blossom(D, rnd)];
-  const named = { hq: objs[0], radar: objs[1], lighthouse: objs[2], cinema: objs[3], duet: objs[4], nokia: objs[5], boutique: objs[6] };
+  const objs = [studio(D, rnd), radar(D, rnd), lighthouse(D, rnd), cinema(D, rnd), duet(D, rnd), nokia(D, rnd), newsstand(D, rnd), blossom(D, rnd)];
+  const named = { hq: objs[0], radar: objs[1], lighthouse: objs[2], cinema: objs[3], duet: objs[4], nokia: objs[5], paper: objs[6] };
   for (const [x, y] of [[-0.35, -0.05], [1.65, -0.45], [1.85, 1.6], [0.35, 2.5], [-1.05, 1.25], [3.35, -1.45], [2.7, 1.75]]) objs.push(lampPost(D, x, y, rnd));
 
   const AVOID = [
     [SITES.hq, 1.9], [SITES.hill, 2.3], [SITES.lighthouse, 1.15], [SITES.film, 1.45], [[4.2, 1.4], 1.1], [SITES.duet, 1.15],
-    [SITES.nokia, 0.95], [SITES.armoire, 1.35], [SITES.pond, 1.5], [SITES.plaza, 1.75], [[-2.5, 5.7], 0.9],
+    [SITES.nokia, 0.95], [SITES.paper, 1.35], [SITES.pond, 1.5], [SITES.plaza, 1.75], [[-2.5, 5.7], 0.9],
     // keep the view to each landmark clear
     [[1.6, 5.9], 1.3], [[4.3, 4.4], 1.3], [[-2.6, 3.6], 1.0], [[5.4, 1.6], 1.0], [[-0.8, -1.0], 1.0], [[6.0, -1.9], 0.9],
   ];
@@ -942,7 +958,7 @@ export function islandSVG() {
     const [sx, sy] = P(x + 0.25 * r, y - 0.25 * r, 0.03);
     return `<ellipse cx="${f1(sx)}" cy="${f1(sy)}" rx="${f1(SPHERE * r)}" ry="${f1(0.7071 * U * r)}"/>`;
   };
-  let shadows = [[...SITES.hq, 1.6], [...SITES.armoire, 1.05], [...SITES.plaza, 1.3], [...SITES.nokia, 0.62], [...SITES.duet, 0.7]].map(([x, y, r]) => blot(x, y, r)).join('');
+  let shadows = [[...SITES.hq, 1.6], [...SITES.paper, 1.05], [...SITES.plaza, 1.3], [...SITES.nokia, 0.62], [...SITES.duet, 0.7]].map(([x, y, r]) => blot(x, y, r)).join('');
   trees.forEach(([x, y], i) => {
     const s = 0.85 + rnd() * 0.45;
     shadows += blot(x, y, 0.55 * s);

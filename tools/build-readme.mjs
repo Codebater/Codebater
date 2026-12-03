@@ -36,6 +36,7 @@ ${txt}</svg>\n`;
 const WW = 820;
 const WH = 440;
 
+// The same six as the profile's pinned repositories, in the pinned order.
 const WORK = [
   {
     repo: 'duet',
@@ -45,18 +46,11 @@ const WORK = [
     motif: duetMotif,
   },
   {
-    repo: 'travel-radar',
-    kicker: 'AGENTS · TYPESCRIPT',
-    text: 'A standing radar for award travel. Flights, hotel awards and packages, watched around the clock.',
-    tint: '#7ee08f',
-    motif: radarMotif,
-  },
-  {
-    repo: 'armoire',
-    kicker: 'PRODUCT · NEXT.JS',
-    text: 'A local-first digital wardrobe. Photograph your clothes, compose outfits scored for colour, weather and rotation.',
-    tint: '#f2a0b8',
-    motif: armoireMotif,
+    repo: 'folio',
+    kicker: 'PAPERWIRE · iOS · SWIFT',
+    text: 'Paperwire, an iPhone RSS reader. Syncs with your own FreshRSS and reads every article aloud offline, highlighting each word.',
+    tint: '#f7d78c',
+    motif: folioMotif,
   },
   {
     repo: 'pocket4-luts',
@@ -71,6 +65,13 @@ const WORK = [
     text: 'Three Agent Skills for Claude Code: idea to film, Seedance prompt craft and motion-UI video.',
     tint: '#b79bff',
     motif: filmMotif,
+  },
+  {
+    repo: 'travel-radar',
+    kicker: 'AGENTS · TYPESCRIPT',
+    text: 'A standing radar for award travel. Flights, hotel awards and packages, watched around the clock.',
+    tint: '#7ee08f',
+    motif: radarMotif,
   },
   {
     repo: 'nokify',
@@ -118,21 +119,38 @@ function radarMotif(D, rnd) {
   return s;
 }
 
-function armoireMotif(D) {
-  const cards = [
-    ['#f2a0b8', '#7a3348', -10, 560],
-    ['#f5d9a8', '#7a5a2c', 2, 640],
-    ['#9fc4f0', '#2c4a7a', 12, 720],
-  ];
-  let s = '';
-  cards.forEach(([bg, ink, rot, x], i) => {
-    const dur = 6;
-    s += `<g transform="translate(${x} 220) rotate(${rot})"><g>
-<animateTransform attributeName="transform" type="translate" values="0 0;0 -16;0 0" dur="${dur}s" begin="${-i * 2}s" repeatCount="indefinite"/>
-<rect x="-70" y="-110" width="140" height="210" rx="16" fill="${bg}"/>
-<path d="M-38 -60l22 -16h32l22 16l-10 22h-10v74h-36v-74h-10Z" fill="${ink}" opacity=".85"/>
-<rect x="-44" y="60" width="88" height="10" rx="5" fill="${ink}" opacity=".35"/></g></g>`;
-  });
+// A page read aloud: the highlight steps word by word, the player's level meter moves.
+function folioMotif(D, rnd) {
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+  const words = [];
+  for (let l = 0; l < 5; l++) {
+    const y = 182 + l * 30;
+    const end = l === 4 ? 660 : 744;
+    let x = 516;
+    while (x < end - 26) {
+      const w = Math.min(r0(22 + rnd() * 46), end - x);
+      words.push([x, y, w]);
+      x += w + 11;
+    }
+  }
+  const per = 0.34;
+  const dur = r1(words.length * per + 1.4);
+  const key = [...words.map((_, i) => r3((i * per) / dur)), r3((words.length * per) / dur)].join(';');
+  const last = words[words.length - 1];
+  const vals = (f, end) => [...words.map(f), end].join(';');
+  const step = (attr, v) => `<animate attributeName="${attr}" values="${v}" keyTimes="${key}" calcMode="discrete" dur="${dur}s" repeatCount="indefinite"/>`;
+  let s = `<rect x="502" y="70" width="276" height="324" rx="24" fill="#000" opacity=".35"/><rect x="492" y="58" width="276" height="324" rx="24" fill="#f7f1e6"/>
+<rect x="516" y="86" width="70" height="9" rx="4.5" fill="#9a4b1c"/><rect x="516" y="108" width="226" height="17" rx="5" fill="#2b2420"/><rect x="516" y="133" width="150" height="17" rx="5" fill="#2b2420"/>`;
+  s += `<rect x="${words[0][0] - 5}" y="${words[0][1] - 10}" width="${words[0][2] + 10}" height="20" rx="6" fill="#f7d78c">${step('x', vals((w) => w[0] - 5, last[0] - 5))}${step('y', vals((w) => w[1] - 10, last[1] - 10))}${step('width', vals((w) => w[2] + 10, 0))}</rect>`;
+  s += words.map(([x, y, w]) => `<rect x="${x}" y="${y - 5}" width="${w}" height="10" rx="5" fill="#2b2420" opacity=".78"/>`).join('');
+  // the mini player
+  s += `<rect x="512" y="336" width="236" height="32" rx="16" fill="#2b2420"/><rect x="528" y="345" width="4.5" height="14" rx="2" fill="#f7f1e6"/><rect x="536" y="345" width="4.5" height="14" rx="2" fill="#f7f1e6"/>`;
+  for (let i = 0; i < 14; i++) {
+    const hs = [4, 6 + rnd() * 12, 4, 6 + rnd() * 12, 4].map(r0);
+    const d = r1(1.1 + rnd() * 0.6);
+    const b = r1(-rnd() * 2);
+    s += `<rect x="${556 + i * 12}" y="${352 - hs[0] / 2}" width="5" height="${hs[0]}" rx="2.5" fill="#f7d78c"><animate attributeName="height" values="${hs.join(';')}" dur="${d}s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="y" values="${hs.map((v) => 352 - v / 2).join(';')}" dur="${d}s" begin="${b}s" repeatCount="indefinite"/></rect>`;
+  }
   return s;
 }
 
@@ -209,7 +227,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g
 const ISLAND_ALT =
   'A small floating island that lives through a whole day, from golden hour to night to morning. ' +
   'Each landmark is one of our projects: the GRAPHIQ Studio building, a radar station for travel-radar, a lighthouse for pocket4-luts, ' +
-  'an open-air cinema for claude-film-skills, two people talking on a bench for duet, a giant phone for nokify and a boutique for armoire.';
+  'an open-air cinema for claude-film-skills, two people talking on a bench for duet, a giant phone for nokify and a newsstand with a radio mast for folio.';
 
 // <picture> keeps GitHub from wrapping the image in a link to the raw file.
 function heroBlock() {
